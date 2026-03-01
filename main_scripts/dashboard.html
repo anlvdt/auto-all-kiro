@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiro Auto-Accept Dashboard</title>
+    <style>
+        :root {
+            --accent: var(--vscode-textLink-foreground, #38bdf8);
+            --bg: var(--vscode-sideBar-background);
+            --card-bg: var(--vscode-editorWidget-background);
+            --border: var(--vscode-widget-border, #444);
+        }
+
+        body {
+            padding: 12px;
+            color: var(--vscode-foreground);
+            font-family: var(--vscode-font-family, sans-serif);
+            font-size: var(--vscode-font-size, 13px);
+            background-color: var(--bg);
+            margin: 0;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--vscode-divider);
+            padding-bottom: 10px;
+        }
+
+        .icon { width: 28px; height: 28px; border-radius: 4px; }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--vscode-divider);
+        }
+
+        .tab {
+            padding: 6px 12px;
+            cursor: pointer;
+            opacity: 0.6;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            outline: none;
+        }
+
+        .tab:hover { opacity: 0.85; }
+        .tab:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+        .tab.active { opacity: 1; border-bottom-color: var(--accent); font-weight: bold; }
+
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+
+        .status-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+        .stat-box { background: var(--vscode-input-background); padding: 10px; border-radius: 6px; text-align: center; }
+        .stat-value { font-size: 1.5em; font-weight: bold; color: var(--accent); }
+        .stat-label { font-size: 0.75em; opacity: 0.7; text-transform: uppercase; }
+
+        .mode-badge {
+            padding: 2px 8px; border-radius: 4px; font-size: 10px;
+            font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;
+            transition: background 0.2s, color 0.2s;
+        }
+        .mode-off { background: var(--vscode-disabledForeground); color: var(--vscode-editor-background, #000); }
+        .mode-single { background: var(--accent); color: var(--vscode-button-foreground, #000); }
+        .mode-multi { background: var(--vscode-testing-iconPassed, var(--accent)); color: var(--vscode-button-foreground, #000); }
+        .mode-spec { background: var(--vscode-charts-purple, #c084fc); color: var(--vscode-button-foreground, #000); }
+
+        .btn {
+            width: 100%; padding: 8px;
+            background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+            border: none; border-radius: 4px; cursor: pointer; font-weight: 500;
+        }
+        .btn:hover { background: var(--vscode-button-hoverBackground); }
+        .btn:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+        .btn-secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); margin-top: 5px; }
+        .btn-secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+        .btn-danger { background: var(--vscode-button-secondaryBackground); color: var(--vscode-errorForeground); margin-top: 5px; }
+        .btn-danger:hover { background: var(--vscode-inputValidation-errorBackground, var(--vscode-button-secondaryHoverBackground)); }
+
+        .setting-group { margin-bottom: 15px; }
+        .setting-label { font-weight: bold; font-size: 0.85em; margin-bottom: 6px; display: block; }
+
+        .list-container {
+            border: 1px solid var(--border); border-radius: 4px;
+            max-height: 150px; overflow-y: auto;
+            background: var(--vscode-input-background); margin-bottom: 8px;
+        }
+        .list-empty { padding: 8px; text-align: center; opacity: 0.5; font-size: 0.85em; font-style: italic; }
+        .list-item {
+            padding: 4px 8px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--vscode-editor-font-family, monospace); font-size: 0.9em;
+        }
+        .list-item:last-child { border-bottom: none; }
+        .list-count { font-size: 0.8em; opacity: 0.6; margin-bottom: 4px; }
+
+        .remove-btn {
+            cursor: pointer; opacity: 0.5; color: var(--vscode-errorForeground);
+            background: none; border: none; font-size: 1.1em; padding: 0 4px; line-height: 1;
+        }
+        .remove-btn:hover { opacity: 1; }
+        .remove-btn:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+
+        .input-row { display: flex; gap: 5px; }
+        .search-input { margin-bottom: 6px; }
+
+        input {
+            flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground);
+            border: 1px solid var(--vscode-input-border); padding: 4px 8px; border-radius: 2px;
+        }
+        input:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+
+        .toast { font-size: 10px; color: var(--vscode-testing-iconPassed, var(--accent)); margin-top: 8px; text-align: center; opacity: 0; transition: opacity 0.3s; }
+        .toast.visible { opacity: 1; }
+        .confirm-bar { display: flex; gap: 5px; margin-top: 5px; }
+        .confirm-bar .btn { width: auto; flex: 1; padding: 6px 10px; font-size: 0.85em; }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <img src="${iconPath}" class="icon" alt="Kiro Auto-Accept icon">
+        <div>
+            <h2 style="margin: 0; font-size: 16px;">Kiro Auto-Accept</h2>
+            <span style="font-size: 10px; opacity: 0.5;">v${version}</span>
+        </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="tab-analytics" onclick="showTab('analytics')">Analytics</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-settings" onclick="showTab('settings')">Settings</button>
+    </div>
+
+    <!-- Analytics Tab -->
+    <div id="tab-analytics" class="content-section active" role="tabpanel">
+        <div class="status-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: bold;">Session Status</span>
+                <span id="current-mode" class="mode-badge mode-off" aria-live="polite">OFF</span>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div id="clicks-val" class="stat-value" aria-label="Total auto-clicks">0</div>
+                    <div class="stat-label">Clicks</div>
+                </div>
+                <div class="stat-box">
+                    <div id="time-val" class="stat-value" aria-label="Time saved">0s</div>
+                    <div class="stat-label">Time Saved</div>
+                </div>
+            </div>
+            <button class="btn" onclick="toggle()" id="cycle-btn" aria-label="Cycle through power modes">Enable Auto-Accept</button>
+            <button class="btn btn-secondary" onclick="toggleSpec()" id="spec-toggle-btn" aria-label="Toggle Spec auto-accept on or off">Enable Spec Auto-Accept</button>
+        </div>
+
+        <div style="font-weight: bold; margin-bottom: 8px; font-size: 11px; opacity: 0.8;">Active Sessions</div>
+        <div id="sessions-container" style="font-size: 11px; opacity: 0.7; font-family: monospace;" aria-live="polite">
+            Scanning for ports (9000-9030)...
+        </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="tab-settings" class="content-section" role="tabpanel">
+        <div class="setting-group">
+            <label class="setting-label" for="trusted-input">Trusted Commands (Auto-Accept)</label>
+            <div class="list-container" id="trusted-list" role="list">
+                <div class="list-empty">No trusted commands yet</div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="trusted-input" placeholder="e.g. npm start" aria-label="Add trusted command" onkeydown="if(event.key==='Enter')addItem('trusted')">
+                <button class="btn" style="width: auto; padding: 4px 10px;" onclick="addItem('trusted')" aria-label="Add trusted command">+</button>
+            </div>
+            <p style="font-size: 10px; opacity: 0.6; margin-top: 4px;">Supports wildcard: <code>npm *</code></p>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label" for="banned-search">Banned Commands (Block Click)</label>
+            <div class="list-count" id="banned-count"></div>
+            <input type="text" id="banned-search" class="search-input" placeholder="Search banned commands..." aria-label="Filter banned commands" oninput="filterBanned()" style="width: 100%; box-sizing: border-box; margin-bottom: 6px;">
+            <div class="list-container" id="banned-list" role="list" style="max-height: 160px;">
+                <div class="list-empty">Using default banned list</div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="banned-input" placeholder="e.g. rm -rf" aria-label="Add banned command" onkeydown="if(event.key==='Enter')addItem('banned')">
+                <button class="btn" style="width: auto; padding: 4px 10px;" onclick="addItem('banned')" aria-label="Add banned command">+</button>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label" for="spec-response-input">Spec Auto-Accept Default Response</label>
+            <div class="input-row">
+                <input type="text" id="spec-response-input" placeholder="e.g. Looks good, proceed" aria-label="Default spec response text" onkeydown="if(event.key==='Enter')saveSpecResponse()">
+                <button class="btn" style="width: auto; padding: 4px 10px;" onclick="saveSpecResponse()" aria-label="Save spec response">Save</button>
+            </div>
+            <p style="font-size: 10px; opacity: 0.6; margin-top: 4px;">Text auto-filled when Spec workflow asks for feedback</p>
+        </div>
+
+        <div id="reset-area">
+            <button class="btn btn-danger" onclick="confirmReset()" id="reset-btn">Reset to Defaults</button>
+        </div>
+        <div id="toast" class="toast" aria-live="polite"></div>
+    </div>
+
+    <script>
+        const vscode = acquireVsCodeApi();
+        let currentBannedItems = [];
+        let currentTrustedItems = [];
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                t.setAttribute('aria-selected', 'false');
+            });
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            const activeTab = document.querySelector(`.tab[aria-controls="tab-${tabId}"]`);
+            if (activeTab) { activeTab.classList.add('active'); activeTab.setAttribute('aria-selected', 'true'); }
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            if (tabId === 'settings') vscode.postMessage({ command: 'requestSettings' });
+            if (tabId === 'analytics') vscode.postMessage({ command: 'requestStats' });
+        }
+
+        function toggle() { vscode.postMessage({ command: 'toggle' }); }
+        function toggleSpec() { vscode.postMessage({ command: 'toggleSpec' }); }
+
+        function saveSpecResponse() {
+            const input = document.getElementById('spec-response-input');
+            const value = input.value.trim();
+            if (value) { vscode.postMessage({ command: 'saveSpecResponse', value }); showToast('Saved ✓'); }
+        }
+
+        function addItem(type) {
+            const input = document.getElementById(`${type}-input`);
+            const value = input.value.trim();
+            if (value) { vscode.postMessage({ command: 'addSetting', type, value }); input.value = ''; showToast('Added ✓'); }
+        }
+
+        function removeItem(type, value) {
+            vscode.postMessage({ command: 'removeSetting', type, value });
+            showToast('Removed');
+        }
+
+        function confirmReset() {
+            const area = document.getElementById('reset-area');
+            area.innerHTML = `
+                <p style="font-size: 11px; color: var(--vscode-errorForeground); margin: 4px 0;">Reset all commands to defaults?</p>
+                <div class="confirm-bar">
+                    <button class="btn btn-danger" onclick="doReset()">Yes, Reset</button>
+                    <button class="btn btn-secondary" onclick="cancelReset()">Cancel</button>
+                </div>`;
+        }
+
+        function doReset() {
+            vscode.postMessage({ command: 'resetSettings' });
+            cancelReset();
+            showToast('Reset to defaults ✓');
+        }
+
+        function cancelReset() {
+            document.getElementById('reset-area').innerHTML = '<button class="btn btn-danger" onclick="confirmReset()" id="reset-btn">Reset to Defaults</button>';
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            toast.textContent = text;
+            toast.classList.add('visible');
+            setTimeout(() => toast.classList.remove('visible'), 1800);
+        }
+
+        function filterBanned() {
+            const query = (document.getElementById('banned-search').value || '').trim().toLowerCase();
+            const filtered = query ? currentBannedItems.filter(item => item.toLowerCase().includes(query)) : currentBannedItems;
+            renderBannedFiltered(filtered);
+        }
+
+        const MODE_CLASSES = { 'OFF': 'mode-off', 'SINGLE-TAB': 'mode-single', 'MULTI-TAB': 'mode-multi', 'SPEC': 'mode-spec' };
+        const CYCLE_LABELS = { 'OFF': 'Enable Auto-Accept', 'SINGLE-TAB': 'Switch to Multi-Tab', 'MULTI-TAB': 'Enable Spec Mode', 'SPEC': 'Turn Off' };
+
+        window.addEventListener('message', event => {
+            const msg = event.data;
+            switch (msg.type) {
+                case 'updateStats':
+                    document.getElementById('clicks-val').textContent = msg.clicks;
+                    document.getElementById('time-val').textContent = msg.timeSaved + 's';
+                    const modeEl = document.getElementById('current-mode');
+                    modeEl.textContent = msg.mode;
+                    modeEl.className = 'mode-badge ' + (MODE_CLASSES[msg.mode] || 'mode-off');
+                    document.getElementById('cycle-btn').textContent = CYCLE_LABELS[msg.mode] || 'Cycle Power Mode';
+                    const specBtn = document.getElementById('spec-toggle-btn');
+                    specBtn.textContent = (msg.mode === 'SPEC') ? 'Disable Spec Auto-Accept' : 'Enable Spec Auto-Accept';
+                    break;
+                case 'updateSessions':
+                    const container = document.getElementById('sessions-container');
+                    if (!msg.sessions || msg.sessions.length === 0) {
+                        container.textContent = 'No active Kiro tabs found.';
+                    } else {
+                        container.innerHTML = '';
+                        msg.sessions.forEach(s => {
+                            const div = document.createElement('div');
+                            div.style.marginBottom = '4px';
+                            div.textContent = `🌐 Port: ${s.port} (${s.pages} tabs)`;
+                            container.appendChild(div);
+                        });
+                    }
+                    break;
+                case 'updateSettings':
+                    currentTrustedItems = msg.trusted || [];
+                    renderList('trusted', currentTrustedItems, 'No trusted commands yet');
+                    currentBannedItems = msg.banned || [];
+                    document.getElementById('banned-count').textContent = currentBannedItems.length + ' patterns';
+                    document.getElementById('banned-search').value = '';
+                    renderBannedFiltered(currentBannedItems);
+                    if (msg.specDefaultResponse) document.getElementById('spec-response-input').value = msg.specDefaultResponse;
+                    break;
+            }
+        });
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function renderList(type, items, emptyText) {
+            const container = document.getElementById(`${type}-list`);
+            if (!items || items.length === 0) {
+                container.innerHTML = `<div class="list-empty">${escapeHtml(emptyText)}</div>`;
+                return;
+            }
+            container.innerHTML = items.map((item, idx) => {
+                const safe = escapeHtml(item);
+                return `<div class="list-item" role="listitem"><span>${safe}</span><button class="remove-btn" data-type="${type}" data-index="${idx}" aria-label="Remove ${safe}" title="Remove">×</button></div>`;
+            }).join('');
+            container.querySelectorAll('.remove-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const t = btn.getAttribute('data-type');
+                    const i = parseInt(btn.getAttribute('data-index'), 10);
+                    const list = t === 'trusted' ? (currentTrustedItems || []) : currentBannedItems;
+                    if (list[i] !== undefined) removeItem(t, list[i]);
+                });
+            });
+        }
+
+        function renderBannedFiltered(items) {
+            const container = document.getElementById('banned-list');
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="list-empty">No matches</div>';
+                return;
+            }
+            container.innerHTML = items.map((item, idx) => {
+                const safe = escapeHtml(item);
+                return `<div class="list-item" role="listitem"><span>${safe}</span><button class="remove-btn" data-type="banned" data-index="${idx}" aria-label="Remove ${safe}" title="Remove">×</button></div>`;
+            }).join('');
+            container.querySelectorAll('.remove-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const i = parseInt(btn.getAttribute('data-index'), 10);
+                    if (items[i] !== undefined) removeItem('banned', items[i]);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

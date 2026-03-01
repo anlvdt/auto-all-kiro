@@ -1,0 +1,5 @@
+- [x] Analyze the source repo `AUTO-ALL-AntiGravity`
+- [/] Design Kiro IDE Auto-Accept Extension
+- [x] Scaffold extension project
+- [x] Implement extension logic
+- [x] Write documentation

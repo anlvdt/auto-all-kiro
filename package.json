@@ -1,0 +1,78 @@
+{
+    "name": "auto-all-kiro",
+    "displayName": "Kiro Auto-Accept Enhancer",
+    "description": "Seamlessly auto-accepts and enhances Kiro IDE's Autopilot and Trust Commands without interrupting inline suggestions.",
+    "version": "1.1.1",
+    "publisher": "local-dev",
+    "icon": "extension_icon.png",
+    "repository": "https://github.com/local/auto-all-kiro",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.75.0"
+    },
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "main": "dist/extension.js",
+    "contributes": {
+        "commands": [
+            {
+                "command": "auto-all-kiro.toggle",
+                "title": "Kiro Auto-Accept: Toggle ON/OFF"
+            },
+            {
+                "command": "auto-all-kiro.cycleState",
+                "title": "Kiro Auto-Accept: Cycle State (OFF → Single → Multi → Spec)"
+            },
+            {
+                "command": "auto-all-kiro.toggleSpec",
+                "title": "Kiro Auto-Accept: Toggle Spec Auto-Accept"
+            }
+        ],
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "kiro-auto-explorer",
+                    "title": "Kiro Auto-Accept",
+                    "icon": "kiro-power-mode.svg"
+                }
+            ]
+        },
+        "views": {
+            "kiro-auto-explorer": [
+                {
+                    "type": "webview",
+                    "id": "kiro-auto-dashboard",
+                    "name": "ROI Dashboard",
+                    "icon": "kiro-power-mode.svg"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "Kiro Auto-Accept",
+            "properties": {
+                "auto-all-kiro.pollFrequency": {
+                    "type": "integer",
+                    "default": 100,
+                    "description": "How often (in ms) to poll the DOM for action buttons."
+                }
+            }
+        }
+    },
+    "scripts": {
+        "compile": "esbuild extension.js --bundle --outfile=dist/extension.js --external:vscode --platform=node --format=cjs",
+        "test": "vitest --run",
+        "vscode:prepublish": "npm run compile",
+        "package": "vsce package"
+    },
+    "dependencies": {
+        "ws": "^8.13.0"
+    },
+    "devDependencies": {
+        "@vscode/vsce": "^2.22.0",
+        "esbuild": "^0.27.1",
+        "fast-check": "^4.5.3",
+        "jsdom": "^28.1.0",
+        "vitest": "^4.0.18"
+    }
+}

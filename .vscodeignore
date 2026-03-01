@@ -1,0 +1,8 @@
+.kiro/**
+.vscode/**
+tests/**
+research/**
+node_modules/**
+vitest.config.js
+*.vsix
+.gitignore
